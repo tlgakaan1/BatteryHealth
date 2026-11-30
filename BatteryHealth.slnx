@@ -1,4 +1,7 @@
 <Solution>
   <Project Path="BatteryHealth.Tests/BatteryHealth.Tests.csproj" Id="2ca76d24-db9a-4f9e-9688-ee67a566a015" />
   <Project Path="BatteryHealth/BatteryHealth.csproj" />
+  <Project Path="BatteryHealth.Core/BatteryHealth.Core.csproj" />
+  <Project Path="BatteryHealth.Overlay/BatteryHealth.Overlay.csproj" />
 </Solution>
+

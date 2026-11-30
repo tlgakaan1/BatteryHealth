@@ -1,0 +1,48 @@
+name: BatteryHealth Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test
+        run: dotnet test -c Release
+      - name: Publish CLI
+        run: dotnet publish BatteryHealth -c Release -r win-x64 -o out/cli
+      - name: Publish overlay
+        run: dotnet publish BatteryHealth.Overlay -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o out/overlay
+      - name: Package and hash
+        run: |
+          New-Item -ItemType Directory -Path release | Out-Null
+          Copy-Item out/cli/BatteryHealth.exe release/BatteryHealth.exe
+          Copy-Item out/overlay/BatteryHealth.Overlay.exe release/BatteryHealth.Overlay.exe
+          $names = @('BatteryHealth.exe', 'BatteryHealth.Overlay.exe')
+          $lines = foreach ($name in $names) {
+            $hash = (Get-FileHash -LiteralPath "release/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $name"
+          }
+          [IO.File]::WriteAllText((Join-Path $PWD 'release/SHA256SUMS.txt'), (($lines -join "`n") + "`n"))
+      - name: Create GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$env:GITHUB_REF_NAME" release/* --generate-notes
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: BatteryHealth-win-x64
+          path: release/*
